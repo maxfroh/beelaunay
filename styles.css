@@ -73,12 +73,12 @@ nav {
   color: rgb(60, 87, 91);
 }
 
-.h1 {
+h1, .h1 {
   color: rgb(60, 87, 91);
 }
 
-h1 {
-  color: rgb(60, 87, 91);
+h2 {
+  margin-top: 2em;
 }
 
 h2.subtitle {
