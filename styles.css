@@ -47,8 +47,13 @@
   font-style: italic;
 }
 
-*:not(.katex *) {
+* {
   font-family: 'Atkinson Hyperlegible Mono', 'Google Sans Code', 'Noto Sans SC', sans-serif;
+}
+
+.katex, .katex * {
+  font-family: KaTeX_Main, "Times New Roman", serif !important;
+  font-style: medium !important;
 }
 
 :lang(zh) {
