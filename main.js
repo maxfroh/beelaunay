@@ -3,10 +3,12 @@ import PoissonDiskSampling from "poisson-disk-sampling";
 
 import { Hive, Patch } from "./location.js";
 import { Bee } from "./bee.js";
-import { MAX_NUM_BEES, NUM_PATCHES, MIN_PER_DAY, WORLD_SIZE, MIN_PATCH_DISTANCE, MAX_SIZE } from "./parameters.js";
+import { MAX_NUM_BEES, NUM_PATCHES, MIN_PER_DAY, WORLD_SIZE, MAX_SIZE, MAX_NUM_PATCHES } from "./parameters.js";
 
 
-// persistent DOM queries
+/******************************************************************************\
+|                            persistent DOM queries                            |
+\******************************************************************************/
 const container = document.getElementById("canvas-container");
 const simulationColumn = document.getElementById("simulation");
 const clockTime = document.getElementById("current-time");
@@ -29,13 +31,15 @@ const activeBeeData = {
     nectarProgress: document.getElementById("bee-progress-circle"),
 };
 
-// renderer
+/******************************************************************************\
+|                             renderer/canvas setup                            |
+\******************************************************************************/
 /**
  * @param {boolean} isUpdate if the window size fetch is occuring on a screen resize or not
  */
 function getWindowSize(isUpdate) {
     let size;
-    console.log(simulationColumn.clientWidth);
+    console.log(simulationColumn.clientWidth, simulationColumn.clientHeight, container.clientWidth, container.clientHeight, window.innerHeight);
     if (isUpdate) {
         size = simulationColumn.clientWidth;
     } else {
@@ -75,20 +79,23 @@ window.addEventListener("resize", () => {
     container.style.setProperty("style", `width: ${updatedSize}px`);
 });
 
-// event listeners for inputs
+/******************************************************************************\
+|                          event listeners for inputs                          |
+\******************************************************************************/
+patchesRangeInput.max = MAX_NUM_PATCHES;
 patchesRangeInput.addEventListener("input", () => {
     patchesNumberInput.value = patchesRangeInput.value;
 });
 patchesNumberInput.addEventListener("input", () => {
     let val = patchesNumberInput.value;
-    val = Math.min(Math.max(2, val), 120);
+    val = Math.min(Math.max(2, val), MAX_NUM_PATCHES);
     patchesRangeInput.value = val;
 });
 patchesNumberInput.addEventListener("blur", () => {
     if (patchesNumberInput.value === '' || Number(patchesNumberInput.value) < 2) {
         patchesNumberInput.value = 2;
-    } else if (Number(patchesNumberInput.value) > 120) {
-        patchesNumberInput.value = 120;
+    } else if (Number(patchesNumberInput.value) > MAX_NUM_PATCHES) {
+        patchesNumberInput.value = MAX_NUM_PATCHES;
     }
     patchesRangeInput.value = patchesNumberInput.value;
 });
@@ -138,7 +145,7 @@ activeBeeSelection.addEventListener("input", () => {
         activeBeeSelection.value = Number(beesNumberInput.max);
     }
     activeBeeIndex = Number(activeBeeSelection.value) - 1;
-    bees[activeBeeIndex].setActive();
+    bees[activeBeeIndex].setActive(activeBeeData);
 });
 activeBeeSelection.addEventListener("blur", () => {
     bees[activeBeeIndex].setInactive();
@@ -160,6 +167,9 @@ function restart() {
     startSimulation();
 }
 
+/******************************************************************************\
+|                                animation loop                                |
+\******************************************************************************/
 function startSimulation() {
 
     // reset animation
@@ -220,7 +230,6 @@ function startSimulation() {
 
     // ground
     const geometry = new THREE.PlaneGeometry(frustumSize, frustumSize);
-    // 0x11cc44
     const material = new THREE.MeshPhongMaterial({ color: 0x20ab46, side: THREE.DoubleSide });
     const ground = new THREE.Mesh(geometry, material);
     ground.receiveShadow = true;
@@ -252,6 +261,7 @@ function startSimulation() {
     });
     p.addPoint([frustumSize / 2, frustumSize / 2])
 
+    // insert patches using PDS
     var point;
     while ((point = p.next()) && patches.length < numPatches) {
         let [x, z] = point;
@@ -261,46 +271,56 @@ function startSimulation() {
     }
     Patch.updateMinMaxDistances(patches);
 
+    // make bees
     for (let i = 0; i < numBees; i++) {
         const bee = new Bee(scene, renderer, frustumSize, hive, patches, currTime);
         bees.push(bee);
     }
 
-    bees[Number(activeBeeSelection.value) - 1].setActive();
+    // set the bee specified by the active bee document input as active
+    bees[Number(activeBeeSelection.value) - 1].setActive(activeBeeData);
 
+    // actual animation loop
     function animate(time) {
+        // if the first frame, skip logic (nothing has happened yet)
         if (lastTime === 0) {
             lastTime = time;
             renderer.render(scene, camera);
             return;
         }
 
+        // get millisecond Δ(time)
         const delta = time - lastTime;
         lastTime = time;
 
+        // if no time has passed or something has gone wrong, skip logic
         if (!delta || isNaN(delta)) {
             renderer.render(scene, camera);
             return;
         }
 
-        const deltaDay = delta / 1000 * 1 / (MIN_PER_DAY * 60); // convert real ms unit to simulation day unit
+        // convert real ms unit to simulation day unit
+        const deltaDay = delta / 1000 * 1 / (MIN_PER_DAY * 60);
         currTime += deltaDay;
         if (currTime >= 1) {
             currTime = 0;
             currDay += 1;
         }
 
+        // update bee and patch data 
         bees.forEach((bee) => { bee.update(deltaDay, currTime, activeBeeData) });
         patches.forEach((patch) => { patch.update(deltaDay) });
 
-
+        // calculate the exact hour and minute based on the time of day
         const hour = Math.floor(currTime * 24);
         const minute = Math.floor(60 * (24 * currTime - hour));
-        const d = 23.5 * Math.PI / 180;
+        // determine the amount of light hitting the area at that time of day
+        const d = 23.5 * Math.PI / 180; // 23.5°
         const lightLevel = Math.max(0, Math.min(1, Math.cos(d) * Math.cos((currTime - 0.5) * Math.PI * 1.3)))
 
         directionalLight.intensity = lightLevel * sunIntensity;
 
+        // set clock text
         clockTime.textContent = `${String(hour).padStart(2, 0)}:${String(minute).padStart(2, 0)}`;
         clockDay.textContent = currDay;
 
@@ -310,5 +330,7 @@ function startSimulation() {
     renderer.setAnimationLoop(animate);
 }
 
+// restart when button clicked
 restartButton.addEventListener("click", restart);
+// start animation by restarting
 restart();

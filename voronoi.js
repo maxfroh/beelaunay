@@ -8,13 +8,6 @@ import { WORLD_SIZE } from './parameters.js';
 
 const Y_HEIGHT = 2;
 
-function edge(v0, v1, p) {
-    const [v0_x, v0_y, v0_z] = v0;
-    const [v1_x, v1_y, v1_z] = v1;
-    const [p_x, p_y, p_z] = p;
-    const crossProduct = (p_x - v0_x) * (v1_z - v0_z) - (p_z - v0_z) * (v1_x - v0_x);
-    return crossProduct > 0;
-}
 
 const trackedOutlines = [];
 let targetFillMesh = null;
@@ -223,9 +216,9 @@ export function getVoronoiCells(beePosition, hive, patches, currTime) {
 function clipPolygon(polygon, minX, maxX, minY, maxY) {
     const clipEdges = [
         { inside: p => p.x >= minX, intersect: (a, b) => ({ x: minX, y: a.y + (b.y - a.y) * (minX - a.x) / (b.x - a.x) }) },
-        { inside: p => p.x >= minX, intersect: (a, b) => ({ x: maxX, y: a.y + (b.y - a.y) * (maxX - a.x) / (b.x - a.x) }) },
-        { inside: p => p.x >= minX, intersect: (a, b) => ({ x: a.x + (b.x - a.x) * (minY - a.y) / (b.y - a.y), y: minY }) },
-        { inside: p => p.x >= minX, intersect: (a, b) => ({ x: a.x + (b.x - a.x) * (maxY - a.y) / (b.y - a.y), y: maxY }) }
+        { inside: p => p.x <= maxX, intersect: (a, b) => ({ x: maxX, y: a.y + (b.y - a.y) * (maxX - a.x) / (b.x - a.x) }) },
+        { inside: p => p.y >= minY, intersect: (a, b) => ({ x: a.x + (b.x - a.x) * (minY - a.y) / (b.y - a.y), y: minY }) },
+        { inside: p => p.y <= maxY, intersect: (a, b) => ({ x: a.x + (b.x - a.x) * (maxY - a.y) / (b.y - a.y), y: maxY }) }
     ];
 
     let output = polygon;

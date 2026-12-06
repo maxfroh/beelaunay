@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Beelaunay Triangulation</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    <!-- Bootstrap -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.7/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-LN+7fdVzj6u52u30Kp6M/trliBMCMKTyK833zpbD+pXdCLuTusPj697FH4R/5mcr" crossorigin="anonymous">
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Google+Sans+Code:ital,wght@0,300..800;1,300..800&family=Noto+Sans+SC:wght@100..900&display=swap"
+        rel="stylesheet">
+    <script src="https://kit.fontawesome.com/2b62b7b9ba.js" crossorigin="anonymous"></script>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+
+    <link rel="stylesheet" type="text/css" href="styles.css" />
+
+    <!-- KaTeX -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.css"
+        integrity="sha384-WwGtaC6ywCHxA5cstpj/3+xIZvTez8dq2IcBQaXRkenHZ7FVVq1ZROtURwfbtTlG" crossorigin="anonymous">
+    <!-- The loading of KaTeX is deferred to speed up page rendering -->
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/katex.min.js"
+        integrity="sha384-a1WQdjRj162i159OYq041X6I4K8NenkrI09LlPmiHg0YOb7CR+wJOraXwK9abpnE"
+        crossorigin="anonymous"></script>
+    <!-- To automatically render math in text elements, include the auto-render extension: -->
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.19.1/dist/contrib/auto-render.min.js"
+        integrity="sha384-bjyGPfbij8/NDKJhSGZNP/khQVgtHUE5exjm4Ydllo42FwIgYsdLO2lXGmRBf5Mz" crossorigin="anonymous"
+        onload="renderMathInElement(document.body);"></script>
+
+</head>
+
+<body>
+    <main>
+        <nav>
+            <ul>
+                <li><a href="index.html">Simulation</a></li>
+                <li><a href="writeup.html">Write-Up</a></li>
+            </ul>
+        </nav>
+        <div class="container">
+            <div class="row">
+                <div class="col">
+                    <article class="blog-post">
+                        <div class="container">
+                            <div class="row">
+                                <h1 class="display-4 mb-3">
+                                    Modeling Bee Pollination with Voronoi Diagrams
+                                </h1>
+                                <h2 class="subtitle display-4 mb-3">Max Frohman | CSCI-716</h2>
+                            </div>
+                            <hr>
+                            <div class="lh-lg fs-5 article-body">
+                                <h2 class="mt-0">Background and Motivation</h2>
+                                <h3>Initial Proposal</h3>
+                                <p>Honey bees, some of the most well-known pollinators, have dynamic foraging behaviors.
+                                    Many factors influence how a honey bee decides where to forage, but one significant
+                                    factor is the relative quality of a target flower patch. A bee's assessment of patch
+                                    quality is also multivariable, taking into consideration nectar and pollen
+                                    availability, the time of day, the distance of the patch, and the needs of her
+                                    colony. To visualize how a bee might navigate the world, flower patches in an
+                                    environment can be modeled with a weighted Voronoi diagram. As seasons change and
+                                    flower patches are visited, the Voronoi diagram will change as well, impacting where
+                                    bees may decide to go.</p>
+                                <p>While only modeling a subset of the factors bees use to make foraging decisions, a
+                                    weighted Voronoi diagram can still simulate a sizable portion of them. This kind of
+                                    model can play a useful role in understanding the local ecology of an area by
+                                    visualizing how pollinators might move through their space. Along similar lines,
+                                    flower patch attractiveness can be useful information for beekeepers, who must
+                                    consider flower availability when placing new bee hives. Which kinds of flowers are
+                                    foraged by a bee hive can determine the characteristics of honey the hive produces
+                                    and can give hints as to when a hive may have abundances or dearths of food.</p>
+                                <p></p>
+
+                                <h3>Motivation</h3>
+                                <p>As a beekeeper and someone interested in simulations and modeling, visualizing how a
+                                    honey bee hive would interact with its environment is a very compelling concept. As
+                                    ecological modeling has a precedent of using Voronoi diagrams to see territorial
+                                    boundaries, I thought this was a perfect opportunity to explore both computational
+                                    geometry and bee ecology at the same time.</p>
+
+                                <h2>How It Works</h2>
+                                <h3>Power Diagrams</h3>
+                                <p>This project relies on a weighted Voronoi diagram, specifically a power diagram, to
+                                    visualize how flower patches change in appeal over time to foraging honey bees.</p>
+                                <p>Each flower patch in the program has an area of interest, in which it is the most
+                                    ideal patch to visit. As described above, a Voronoi diagram can visually show this
+                                    dynamic well. However, a classic Voronoi diagram only uses distance information,
+                                    which is <i>part of</i> but not the <i>only</i> metric a bee considers. Weighted
+                                    Voronoi diagrams build on the classic model by incorporating a unique weight
+                                    component for each point of interest, which changes the diagram in unusual ways.
+                                    This project specifically used a power diagram, which uses the formula:</p>
+                                <div class="katex">$$ \lVert x - p_i \rVert^2 - w_i^2 $$</div>
+                                <p>The power diagram is a useful weighted Voronoi diagram to use for two reasons:</p>
+                                <ul>
+                                    <ol>1. Power diagrams are the dual of the convex hull of a three-dimensional
+                                        paraboloid.</ol>
+                                    <ol>2. Power diagram weights can be restricted to guarantee all points of interest
+                                        maintain their own convex, polygonal cell.</ol>
+                                </ul>
+                                <p>
+                                    The two-dimensional points that make up a standard Voronoi diagram are lifted into
+                                    three dimensions using the weight value. The weight values can also be visualized as
+                                    the square of the radii around the sites used for the Delaunay triangulation (see
+                                    the image below, courtesy of <a
+                                        href="https://commons.wikimedia.org/wiki/File:Power_diagram.svg">David Eppstein
+                                        on Wikimedia Commons</a>). The
+                                    three-dimensional convex hull can be calculated efficiently using the built-in
+                                    ConvexHull object from three.js. From there, lower faces on the convex hull can be
+                                    found by comparing the z-values of their normals (lower faces point downwards, so
+                                    they have negative z-values). The lower faces and edges then get used to calculate
+                                    the Delaunay triangulation, which is converted to its dual power diagram.
+                                </p>
+                                <div class="row justify-content-center">
+                                    <div class="col d-flex justify-content-center mb-3 mt-1">
+                                        <img src="Power_diagram.svg"
+                                            alt="A diagram showing four circles of diferent radii and line segments passing through their intersections, creating part of a power diagram.">
+                                    </div>
+                                </div>
+                                <p>The benefit of the weights used in a power diagram is that they can be easily
+                                    constrained to ensure that cells behave in a way friendly to rendering and
+                                    visualization. No weight is less than zero, and a weight of zero means a site is
+                                    treated as if it was in a standard Voronoi diagram. More importantly, weights can be
+                                    capped to prevent any sites from being excluded from the lower convex hull and not
+                                    appear in the projected diagram. A point is in cell <i>j</i> if the following
+                                    equation is
+                                    satisfied:</p>
+                                <div class="katex">$$ \lVert p_i - p_i \rVert^2 - w_i \lt \lVert p_i - p_j \rVert^2 -
+                                    w_j $$</div>
+                                <p>We know that the distance between a site and itself will be zero. Because the number
+                                    of sites is not terribly large, it is also trivial to calculate the minimum distance
+                                    from one site to any of its neighboring sites during initialization of flower
+                                    patches. Thus:</p>
+                                <div class="katex">$$ 0 - w_i \lt d_\text{min}^2 - w_j $$</div>
+                                <div class="katex">$$ w_j - w_i \lt d_\text{min}^2 $$</div>
+                                <p>The worst case scenario occurs when site <i>i</i> has the smallest possible weight
+                                    (0) and
+                                    site <i>j</i> the largest, giving a constraint of:</p>
+                                <div class="katex">$$ w_j \lt d_\text{min}^2 $$</div>
+                                <p>By multiplying the square of the minimum distance by some constant factor between
+                                    zero and one, we can ensure that all sites will be contained within their own cells.
+                                </p>
+
+                                <h3>Weights</h3>
+                                <p>There has been extensive research into the factors that influence how bees assess the
+                                    quality of flowers they visit. These factors include:</p>
+                                <ul>
+                                    <ol>1. Time of day: foraging times peak in the early afternoon, when light is
+                                        maximal and temperatures are warmest.</ol>
+                                    <ol>2. Flower attractiveness: different bee species are attracted to different kinds
+                                        of nectar and flowers use different techniques to draw bees in, like ultraviolet
+                                        coloration.</ol>
+                                    <ol>3. Nectar capacity: bees can track visited flowers and know which flowers have
+                                        been recently visited and are likely to be depleted of nectar.</ol>
+                                    <ol>4. Distance: bees only forage within a certain radius and consider how much
+                                        energy they need to expend traveling to a flower (see optimal foraging theory in
+                                        ecology for more).</ol>
+                                    <ol>5. Social influence: honey bees work as a collective to search for flowers and
+                                        use pheromones and dancing(!) to tell their sisters good places to find nectar.
+                                    </ol>
+                                    <ol>6. The needs of a colony: since bees need both pollen and nectar, they may leave
+                                        their nest or hive with a specific resource in mind.</ol>
+                                </ul>
+                                <p>In this project, I explored time of day, flower attractiveness, nectar capacity, and
+                                    distance as factors to model. Watching the simulation, you will see cells at their
+                                    most disparate during peak foraging hours, when bees are less concerned with the
+                                    time it takes to travel. At night, flower patches have no weight since the bees do
+                                    not visit them anyway. Flower attractiveness is determined by the size of the flower
+                                    patch, with larger patches having larger cells. Nectar capacity is proportional. The
+                                    more nectar is drained from a patch, the more its cell will shrink. Cells closer to
+                                    a bee are also slightly more appealing to them, but the primary way distance
+                                    influences the flower patches is through the diagram itself.</p>
+                                <p>The last two factors, social influence and colony needs, were not implemented. I hope
+                                    in future work to include these, but it would require work out of the scope of this
+                                    assignment.</p>
+                                <h3>Bees</h3>
+                                <p>The bee agents use a simple algorithm to act. Every bee is active between their
+                                    wake-up and sleep times (7 AM and 8 PM respectively, with a margin of 75 minutes on
+                                    either side). While awake, bees will leave the hive in the center to go to a random
+                                    flower patch in the region. Bees stay at a flower patch until either they fill up
+                                    completely with nectar or they have spent a certain amount of time (one hour) at the
+                                    patch. If a honey bee is completely full of nectar, she returns to the hive to empty
+                                    drop it all off. If a honey bee has been at a patch for too long, she will move to
+                                    one of the neighboring patches according to her power diagram. Since power diagrams
+                                    account for bee distance, each honey bee has a unique diagram. Bees also lose speed
+                                    as they fill up with nectar, dropping from 20 units per hour to 12 at maximum
+                                    capacity (loosely based on how real bees fly).</p>
+
+                                <!-- <h2>?</h2> -->
+                                <h2>References</h2>
+                                <ol class="references">
+                                    <li>Guillermo-Ferreira, R., Filippov, A. E., Kovalev, A. &amp; Gorb, S. N. Voronoi
+                                        diagrams and Delaunay triangulation for modelling animal territorial behaviour.
+                                        <i>Ecology and Evolution</i> <b>14</b>, e11715 (2024).
+                                    </li>
+                                    <li>Yong, K. E. A mathematical model of the interactions between pollinators and
+                                        their effects on pollination of almonds. (University of Iowa, Iowa City, IA,
+                                        United States, 2012). doi:<a
+                                            href="https://doi.org/10.17077/etd.fil8ujnn">10.17077/etd.fil8ujnn</a>.</li>
+                                    <li>Fortuna, M. A., Garc&iacute;a, C., Guimar&atilde;es Jr., P. R. &amp; Bascompte,
+                                        J. Spatial mating networks in insect-pollinated plants. <i>Ecology Letters</i>
+                                        <b>11</b>, 490&ndash;498 (2008).
+                                    </li>
+                                    <li>Seeley, T. D. Social foraging by honeybees: how colonies allocate foragers among
+                                        patches of flowers. <i>Behav Ecol Sociobiol</i> <b>19</b>, 343&ndash;354 (1986).
+                                    </li>
+                                    <li>Kaehler, T. G., Halinski, R., Contrera, F. A. L., Silveira, A. &amp; Blochtein,
+                                        B. Flight distance and foraging of <i>Tetragonisca fiebrigi</i> (Apidae:
+                                        Meliponini) in response to different concentrations of sugar in food resources
+                                        and abiotic factors. <i>Journal of Apicultural Research</i> <b>63</b>,
+                                        387&ndash;399 (2024).</li>
+                                    <li>Abou-Shaara, H. F. The foraging behaviour of honey bees, Apis mellifera: a
+                                        review. <i>Vet. Med.</i> <b>59</b>, 1&ndash;10 (2014).</li>
+                                    <li>Couvillon, M. J. <i>et al.</i> Honey bee foraging distance depends on month and
+                                        forage type. <i>Apidologie</i> <b>46</b>, 61&ndash;70 (2015).</li>
+                                    <li>Moore, D., Siegfried, D., Wilson, R. &amp; Rankin, M. A. The Influence of Time
+                                        of Day on the Foraging Behavior of the Honeybee, Apis mellifera. <i>J Biol
+                                            Rhythms</i> <b>4</b>, 305&ndash;325 (1989).</li>
+                                    <li>Hern&aacute;ndez, J. C., Garc&iacute;a, J. E., Wells, H. &amp;
+                                        Amaya-M&aacute;rquez, M. Honey Bee Foraging Decisions Are Shaped by Floral Trait
+                                        Distinctiveness and Perception of Gains or Losses. <i>Insects</i> <b>16</b>, 884
+                                        (2025).</li>
+                                    <li>Watson, T. L., Martel, C. &amp; Arceo-G&oacute;mez, G. Plant species richness
+                                        and sunlight exposure increase pollinator attraction to pollinator gardens.
+                                        <i>Ecosphere</i> <b>13</b>, e4317 (2022).
+                                    </li>
+                                    <li>Bauer, A. A., Clayton, M. K. &amp; Brunet, J. Floral traits influencing plant
+                                        attractiveness to three bee species: Consequences for plant reproductive
+                                        success. <i>American J of Botany</i> <b>104</b>, 772&ndash;781 (2017).</li>
+                                    <li>Spaethe, J., Tautz, J. &amp; Chittka, L. Visual constraints in foraging
+                                        bumblebees: Flower size and color affect search time and flight behavior.
+                                        <i>Proc. Natl. Acad. Sci. U.S.A.</i> <b>98</b>, 3898&ndash;3903 (2001).
+                                    </li>
+                                    <li>Mokkapati, J. S. <i>et al.</i> Foraging bee species differentially prioritize
+                                        quantity and quality of floral rewards. <i>PNAS Nexus</i> <b>3</b>, pgae443
+                                        (2024).</li>
+                                    <li>Aurenhammer, F. Power Diagrams: Properties, Algorithms and Applications. <i>SIAM
+                                            J. Comput.</i> <b>16</b>, 78&ndash;96 (1987).</li>
+                                    <li>Taveira, B., Lindstr&ouml;m, C., Fatemi, M., Hammarstrand, L. &amp; Kahl, F.
+                                        Scalable GPU Construction of 3D Voronoi and Power Diagrams. in <i>Proceedings of
+                                            the Special Interest Group on Computer Graphics and Interactive Techniques
+                                            Conference Conference Papers</i> 1&ndash;10 (ACM, Los Angeles CA USA, 2026).
+                                        doi:<a
+                                            href="https://doi.org/10.1145/3799902.3811229">10.1145/3799902.3811229</a>.
+                                    </li>
+                                </ol>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- <script type="module" src="main.js"></script> -->
+</body>
+
+</html>

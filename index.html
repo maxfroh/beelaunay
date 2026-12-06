@@ -23,7 +23,7 @@
   <main>
     <nav>
       <ul>
-        <li><a href="/#">Simulation</a></li>
+        <li><a href="index.html">Simulation</a></li>
         <li><a href="writeup.html">Write-Up</a></li>
       </ul>
     </nav>
@@ -39,6 +39,21 @@
                 <h2 class="subtitle display-4 mb-3">Max Frohman | CSCI-716</h2>
               </div>
               <hr>
+              <div class="row">
+                <h2>Instructions</h2>
+                <p>The simulation below has three different parameters you can play with:</p>
+                <ul style="padding-left: 3em;">
+                  <li>Number of Flower Patches: how many patches will be placed on the map.</li>
+                  <li>Number of Bees: how many bee agents will be sent out from the central hive.</li>
+                  <li>Maximum Nectar Content: how big flower patches can get.</li>
+                </ul>
+                <p>Playing with different combinations of parameters can show how the bee colony interacts with its
+                  environment. Too many bees and too little flowers quickly leads to drained patches with no nectar;
+                  only a few bees means not much ever changes!</p>
+                <p>Press "Restart Simulation" to apply any parameter changes. Try changing the active bee to highlight
+                  different agents in the simulation!</p>
+              </div>
+              <hr style="margin-top: 0.5em; margin-bottom: 2em;">
               <div class="row justify-content-center">
                 <div class="col-md-4 col-xs-8 mb-md-0 mb-3" id="parameter-input">
                   <div class="row">
@@ -121,8 +136,7 @@
                             <div class="progress-circle" id="bee-progress-circle" style="--percent: 0;">
                               <svg viewBox="0 0 50 50" xmlns="http://www.w3.org/2000/svg">
                                 <circle class="progress-circle-background" cx="25" cy="25" r="20" />
-                                <circle class="progress-circle-foreground" cx="25"
-                                  cy="25" r="20" />
+                                <circle class="progress-circle-foreground" cx="25" cy="25" r="20" />
                               </svg>
                             </div>
                           </div>
@@ -140,7 +154,8 @@
                 </div>
               </div>
               <div class="row" style="margin: 24px 0px;"></div>
-              <div class="lh-lg fs-5 article-body">
+              <hr>
+              <div class="lh-lg fs-5 article-body mt-0">
                 <h2>Background</h2>
                 <p>Honey bees, some of the most well-known pollinators, have dynamic foraging behaviors.
                   Many factors influence how a honey bee decides where to forage, but one significant

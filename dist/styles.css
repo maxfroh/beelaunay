@@ -51,6 +51,11 @@
   font-family: 'Atkinson Hyperlegible Mono', 'Google Sans Code', 'Noto Sans SC', sans-serif;
 }
 
+.katex, .katex * {
+  font-family: KaTeX_Main, "Times New Roman", serif !important;
+  font-style: medium !important;
+}
+
 :lang(zh) {
   font-family: 'Noto Sans SC', 'SimSun', sans-serif;
 }
@@ -68,12 +73,12 @@ nav {
   color: rgb(60, 87, 91);
 }
 
-.h1 {
+h1, .h1 {
   color: rgb(60, 87, 91);
 }
 
-h1 {
-  color: rgb(60, 87, 91);
+h2 {
+  margin-top: 2em;
 }
 
 h2.subtitle {
@@ -142,18 +147,20 @@ h2.subtitle {
   aspect-ratio: 1 / 1;
   display: flex;
   justify-content: center;
-  align-items: center;
+  align-items: flex-start !important;
   margin: 0 auto;
 }
 
 #canvas-container canvas {
   display: block;
+  anchor-name: --canvas-anchor;
 }
 
 #clock-text {
   position: absolute;
-  top: 2%;
-  left: 2%;
+  position-anchor: --canvas-anchor;
+  top: anchor(top);
+  left: calc(anchor(left) + 1%);
   z-index: 2;
   color: #ffffff;
   font-family: monospace;
@@ -187,8 +194,6 @@ nav ul li a {
 nav ul li a:hover {
   background-color: #1E3741;
 }
-
-
 
 .progress-circle {
   --circumference: calc(3.14159 * 40);

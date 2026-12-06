@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/Addons.js";
 import { randFloat } from "three/src/math/MathUtils.js";
 import { Patch } from "./location";
-import { BEE_COLLECTION_TIME, BEE_NECTAR_CAPACITY, EMPTY_BEE_SPEED, MIN_PER_DAY, MILES_TO_UNIT, WAKE_UP_TIME, SLEEP_TIME, BEE_ALIVE_TIME_OFFSET } from "./parameters";
+import { BEE_COLLECTION_TIME, BEE_NECTAR_CAPACITY, EMPTY_BEE_SPEED, MIN_PER_DAY, MILES_TO_UNIT, WAKE_UP_TIME, SLEEP_TIME, BEE_ALIVE_TIME_OFFSET, FULL_BEE_SPEED } from "./parameters";
 import { getVoronoiCells, drawVoronoi } from "./voronoi";
 
 import hobbiesFile from "/hobbies.txt?raw";
@@ -15,9 +15,9 @@ export class Bee {
     static isModelLoaded = false;
     static modelPromise = null;
     static hobbies = hobbiesFile.split(",").map(str => str.trim()).filter(Boolean);
-    static names = namesFile.split(",").map(str => str.trim()).filter(Boolean);;
-    // static isTextLoaded = false;
-    // static textPromise = null;
+    static names = namesFile.split(",").map(str => str.trim()).filter(Boolean);
+
+    static #directionVector = new THREE.Vector3();
 
     static loadBeeModel(renderer) {
         if (Bee.modelPromise) {
@@ -49,45 +49,6 @@ export class Bee {
 
         return Bee.modelPromise;
     }
-    /*
-        static loadBeeText() {
-            if (Bee.textPromise) {
-                return Bee.textPromise;
-            } 
-            
-            Bee.textPromise = Promise.all([
-                Bee.loadTxt("hobbies.txt", ","),
-                Bee.loadTxt("names.txt", ","),
-            ]).then(([hobbies, names]) => {
-                Bee.hobbies = hobbies;
-                Bee.names = names;
-            });
-    
-            return Bee.textPromise;
-        }
-    
-        /**
-        * @param {string} file The text file to read
-        * @param {string} delimeter The delimeter to use
-        * /
-        static async loadTxt(file, delimeter) {
-            try {
-                console.log(`loading ${file}`);
-                const response = await fetch(file);
-                console.log(`fetched ${file}`);
-                if (!response.ok) {
-                    throw new Error(`${response.status}`);
-                }
-                const text = await response.text();
-                console.log(`retrieved ${file} text`);
-                const list = text.split(delimeter).map(item => item.trim()).filter(Boolean);
-                return list;
-            } catch (error) {
-                console.error(`Failed to load ${file}:`, error);
-                return ["Fail"];
-            }
-        }
-    */
 
     /**
      * @param {THREE.Scene} scene 
@@ -141,8 +102,9 @@ export class Bee {
         this.mesh.position.copy(new THREE.Vector3(0, 1, 0));
 
         this.circleGeometry = new THREE.CircleGeometry(3, 64, 0, Math.PI * 2);
-        this.circleMaterial = new THREE.MeshPhongMaterial({ color: 0xf5b85d, transparent: true, opacity: 0, side: THREE.DoubleSide });
+        this.circleMaterial = new THREE.MeshPhongMaterial({ color: 0xf5b85d, side: THREE.DoubleSide });
         this.circleMesh = new THREE.Mesh(this.circleGeometry, this.circleMaterial);
+        this.circleMesh.visible = false;
         this.circleMesh.position.copy(new THREE.Vector3(0, 0.5, -0.5));
         this.circleMesh.rotation.x = -Math.PI / 2
 
@@ -178,19 +140,29 @@ export class Bee {
         this.hive = null;
     }
 
-    setActive() {
+    setActive(activeBeeData) {
         this.active_bee = true;
         this.ready.then(() => {
             if (this.circleMesh) {
-                this.circleMesh.material.opacity = 1;
+                this.circleMesh.visible = true;
             }
         });
+
+        activeBeeData.name.textContent = this.name;
+
+        const ul = document.createElement("ul");
+        this.hobbies.forEach((hobby) => {
+            const li = document.createElement("li");
+            li.textContent = hobby;
+            ul.appendChild(li);
+        });
+        activeBeeData.hobbies.replaceChildren(ul);
     }
 
     setInactive() {
         this.active_bee = false;
         if (this.circleMesh) {
-            this.circleMesh.material.opacity = 0;
+            this.circleMesh.visible = false;
         }
     }
 
@@ -225,16 +197,6 @@ export class Bee {
             this.voronoi = getVoronoiCells(this.position, this.target, this.patches, currTime);
             drawVoronoi(this.voronoi.cells, this.voronoi.adjacencyMap, this.scene, this.target);
 
-            activeBeeData.name.textContent = this.name;
-
-            const ul = document.createElement("ul");
-            this.hobbies.forEach((hobby) => {
-                const li = document.createElement("li");
-                li.textContent = hobby;
-                ul.appendChild(li);
-            });
-            activeBeeData.hobbies.replaceChildren(ul);
-
             if (this.asleep) {
                 activeBeeData.target.textContent = "Hive";
                 activeBeeData.nectar.textContent = `${(0).toFixed(2)}%`
@@ -251,6 +213,8 @@ export class Bee {
 
         }
 
+        // as nectar capacity increases, speed will decrease
+        this.speed = (1 - (this.nectarCollected / BEE_NECTAR_CAPACITY)) * (EMPTY_BEE_SPEED - FULL_BEE_SPEED) + FULL_BEE_SPEED;
         this.move(delta, currTime);
 
     }
@@ -262,7 +226,7 @@ export class Bee {
         // do not move if the mesh is not loaded
         if (!this.group || !this.target) {
             return;
-        } 
+        }
 
         this.group.lookAt(this.target.position);
         const distance = this.group.position.distanceTo(this.target.position);
@@ -280,9 +244,9 @@ export class Bee {
                 this.target = this.getNewTarget(currTime);
             }
         } else {
-            const direction = new THREE.Vector3().subVectors(this.target.position, this.group.position).normalize();
-            this.group.position.addScaledVector(direction, step);
-            this.position.addScaledVector(direction, step);
+            Bee.#directionVector.subVectors(this.target.position, this.group.position).normalize();
+            this.group.position.addScaledVector(Bee.#directionVector, step);
+            this.position.copy(this.group.position);
         }
 
     }
@@ -314,21 +278,12 @@ export class Bee {
         let newTarget = getPatch();
         let tries = 10;
 
-        // if (this.voronoi == null || this.target?.name == null) {
-        //     newTarget = this.patches[Math.floor(Math.random() * this.patches.length)];
-        // } else {
-        //     let adjMap = this.voronoi.adjacencyMap[this.target.name];
-        //     newTarget = this.patches[adjMap[Math.floor(Math.random() * adjMap.length)]];
-        // }
-
         if (this.target && this.target !== this.hive) {
             while (
                 !newTarget ||
                 newTarget === this.target ||
                 (newTarget.nectarLevel !== undefined && newTarget.nectarLevel <= 0)
             ) {
-                // let adjMap = this.voronoi.adjacencyMap[this.target.name];
-                // newTarget = this.patches[adjMap[Math.floor(Math.random() * adjMap.length)]];
                 tries -= 1;
                 if (tries <= 0) {
                     console.log("Could not find a good patch... going home!");
